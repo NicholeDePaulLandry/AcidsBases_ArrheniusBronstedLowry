@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acid-Base Theory Matching Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+        }
+        h1, h2, h3, .btn-serif {
+            font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+        }
+        .drop-zone {
+            transition: all 0.2s ease;
+            min-height: 160px;
+        }
+        .drop-zone.drag-over {
+            background-color: #e0e7ff;
+            border-color: #4338ca;
+            transform: scale(1.02);
+        }
+        .substance-card {
+            cursor: grab;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            touch-action: none;
+        }
+        .substance-card:active {
+            cursor: grabbing;
+        }
+        .substance-card.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c7d2fe;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-12">
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-slate-800 mb-2">Acid-Base Concept Matching</h1>
+            <p class="text-xl text-slate-600 italic">Drag each neutral substance into its correct classification category.</p>
+        </header>
+
+        <!-- Theory Quick-Reference -->
+        <div class="mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Arrhenius Box -->
+                <div class="bg-amber-50 border-l-8 border-amber-500 p-6 rounded-r-2xl shadow-md">
+                    <h3 class="text-3xl font-bold text-amber-900 mb-4 text-center">
+                        Arrhenius Concept
+                    </h3>
+                    <p class="text-xl text-amber-800 leading-relaxed">
+                        Focuses on ions produced in <span class="underline font-bold">water (aqueous)</span>.
+                        <br>• <span class="font-bold">Acids:</span> Produce H<sup>+</sup> ions.
+                        <br>• <span class="font-bold">Bases:</span> Produce OH<sup>-</sup> ions.
+                    </p>
+                </div>
+
+                <!-- Brønsted-Lowry Box -->
+                <div class="bg-blue-50 border-l-8 border-blue-500 p-6 rounded-r-2xl shadow-md">
+                    <h3 class="text-3xl font-bold text-blue-900 mb-4 text-center">
+                        Brønsted-Lowry Theory
+                    </h3>
+                    <p class="text-xl text-blue-800 leading-relaxed">
+                        Focuses on <span class="underline font-bold">proton (H<sup>+</sup>) transfer</span>.
+                        <br>• <span class="font-bold">Acids:</span> Proton Donors.
+                        <br>• <span class="font-bold">Bases:</span> Proton Acceptors.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Stats -->
+        <div class="flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-lg font-semibold text-slate-600">
+                Items Remaining: <span id="items-left" class="text-indigo-600">0</span>
+            </div>
+            <div class="text-lg font-bold text-indigo-700">
+                Correct: <span id="score">0</span>
+            </div>
+        </div>
+
+        <!-- Main Game Area -->
+        <div class="space-y-8">
+            
+            <!-- Drop Targets -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Arrhenius Only -->
+                <div id="target-arrhenius" class="drop-zone border-2 border-dashed border-amber-300 bg-amber-50/40 rounded-2xl p-6 flex flex-col items-center shadow-inner" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'arrhenius')">
+                    <h3 class="text-2xl font-bold text-amber-800 mb-4">Arrhenius Only</h3>
+                    <div class="space-y-3 w-full flex flex-col items-center" id="pool-arrhenius"></div>
+                </div>
+
+                <!-- Brønsted-Lowry Only -->
+                <div id="target-bronsted" class="drop-zone border-2 border-dashed border-blue-300 bg-blue-50/40 rounded-2xl p-6 flex flex-col items-center shadow-inner" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'bronsted')">
+                    <h3 class="text-2xl font-bold text-blue-800 mb-4">Brønsted Only</h3>
+                    <div class="space-y-3 w-full flex flex-col items-center" id="pool-bronsted"></div>
+                </div>
+
+                <!-- Both Theories -->
+                <div id="target-both" class="drop-zone border-2 border-dashed border-emerald-300 bg-emerald-50/40 rounded-2xl p-6 flex flex-col items-center shadow-inner" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'both')">
+                    <h3 class="text-2xl font-bold text-emerald-800 mb-4">Both Concepts</h3>
+                    <div class="space-y-3 w-full flex flex-col items-center" id="pool-both"></div>
+                </div>
+            </div>
+
+            <!-- Draggable Items Pool -->
+            <div class="bg-white p-8 rounded-2xl shadow-md border border-slate-200">
+                <h2 class="text-2xl font-bold mb-6 border-b pb-3 text-slate-700 flex justify-between items-center">
+                    Substances to Categorize
+                    <span class="text-sm font-normal text-slate-400 italic">Drag from here</span>
+                </h2>
+                <div id="substances-pool" class="flex flex-wrap gap-4 justify-center">
+                    <!-- Cards will be injected here -->
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 px-8 py-4 rounded-full shadow-2xl text-white font-bold text-lg transform transition-all duration-300 translate-y-24 opacity-0 pointer-events-none z-50">
+    </div>
+
+    <!-- Results Modal -->
+    <div id="results-modal" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-10 max-w-md w-full text-center shadow-2xl border-4 border-indigo-100">
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">Great Work!</h2>
+            <p class="text-xl text-slate-600 mb-8">You successfully categorized all substances.</p>
+            <button onclick="restartGame()" class="w-full bg-indigo-700 text-white py-4 rounded-xl font-bold text-xl hover:bg-indigo-800 transition-all shadow-xl">Restart Activity</button>
+        </div>
+    </div>
+
+    <script>
+        const substances = [
+            // Both Theories
+            { id: 's1', formula: "HCl (aq)", name: "Hydrochloric Acid", answer: "both", explanation: "Produces H<sup>+</sup> in water (Arrhenius) and donates protons (Brønsted)." },
+            { id: 's3', formula: "NaOH (aq)", name: "Sodium Hydroxide", answer: "both", explanation: "Dissociates to OH<sup>-</sup> (Arrhenius) and the OH<sup>-</sup> ion accepts protons (Brønsted)." },
+            { id: 's4', formula: "CH<sub>3</sub>COOH", name: "Acetic Acid", answer: "both", explanation: "Produces H<sup>+</sup> in water (Arrhenius) and donates protons (Brønsted)." },
+            { id: 's6', formula: "H<sub>2</sub>SO<sub>4</sub> (aq)", name: "Sulfuric Acid", answer: "both", explanation: "Strongly dissociates H<sup>+</sup> (Arrhenius) and acts as a proton donor (Brønsted)." },
+            { id: 's8', formula: "HNO<sub>3</sub> (aq)", name: "Nitric Acid", answer: "both", explanation: "Produces H<sup>+</sup> ions (Arrhenius) and is a classic proton donor (Brønsted)." },
+            
+            // Brønsted Only
+            { id: 's2', formula: "NH<sub>3</sub> (g)", name: "Ammonia Gas", answer: "bronsted", explanation: "No OH<sup>-</sup> in its structure (not Arrhenius base), but accepts protons (Brønsted base)." },
+            { id: 's7', formula: "CH<sub>3</sub>NH<sub>2</sub> (g)", name: "Methylamine", answer: "bronsted", explanation: "Similar to ammonia; no OH<sup>-</sup> in formula, but Nitrogen accepts protons (Brønsted)." },
+            { id: 's11', formula: "NaHCO<sub>3</sub> (s)", name: "Sodium Hydrogen Carbonate", answer: "bronsted", explanation: "Contains no OH<sup>-</sup> ions in the solid salt (not Arrhenius base), but the HCO<sub>3</sub><sup>-</sup> ion acts as a Brønsted base." },
+            { id: 's12', formula: "Li<sub>2</sub>CO<sub>3</sub> (s)", name: "Lithium Carbonate", answer: "bronsted", explanation: "A salt with no OH<sup>-</sup> group in its formula; however, the CO<sub>3</sub><sup>2-</sup> ion accepts protons (Brønsted base)." }
+        ];
+
+        let score = 0;
+        let placedCount = 0;
+
+        function initGame() {
+            score = 0;
+            placedCount = 0;
+            document.getElementById('score').innerText = score;
+            document.getElementById('items-left').innerText = substances.length;
+            document.getElementById('results-modal').classList.add('hidden');
+            
+            const pool = document.getElementById('substances-pool');
+            pool.innerHTML = '';
+            
+            ['arrhenius', 'bronsted', 'both'].forEach(type => {
+                document.getElementById(`pool-${type}`).innerHTML = '';
+            });
+
+            const shuffled = [...substances].sort(() => Math.random() - 0.5);
+            shuffled.forEach(s => {
+                const card = document.createElement('div');
+                card.id = s.id;
+                card.draggable = true;
+                card.className = "substance-card bg-white border-2 border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md hover:border-indigo-400 flex items-center justify-center gap-2 min-w-[240px]";
+                card.innerHTML = `
+                    <span class="text-xl font-bold text-slate-800 whitespace-nowrap">${s.formula}</span>
+                    <span class="text-xl text-slate-600 font-medium whitespace-nowrap">(${s.name})</span>
+                `;
+                card.ondragstart = (e) => {
+                    e.dataTransfer.setData('text/plain', s.id);
+                    card.classList.add('dragging');
+                };
+                card.ondragend = () => card.classList.remove('dragging');
+                pool.appendChild(card);
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, category) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            const id = e.dataTransfer.getData('text/plain');
+            processPlacement(id, category);
+        }
+
+        function processPlacement(id, category) {
+            const substance = substances.find(s => s.id === id);
+            const card = document.getElementById(id);
+            
+            if (!card) return;
+
+            if (substance.answer === category) {
+                score++;
+                placedCount++;
+                document.getElementById('score').innerText = score;
+                document.getElementById('items-left').innerText = substances.length - placedCount;
+                
+                const targetPool = document.getElementById(`pool-${category}`);
+                card.draggable = false;
+                card.className = "w-full bg-white border-2 border-emerald-400 p-3 rounded-lg shadow-sm flex items-center justify-center gap-2 animate-bounce mb-2";
+                targetPool.appendChild(card);
+                
+                showToast("Correct! " + substance.explanation, "bg-emerald-600");
+                
+                if (placedCount === substances.length) {
+                    setTimeout(() => document.getElementById('results-modal').classList.remove('hidden'), 1000);
+                }
+            } else {
+                showToast("Not quite. Review the definitions above!", "bg-rose-600");
+                card.classList.add('border-rose-400', 'animate-pulse');
+                setTimeout(() => card.classList.remove('border-rose-400', 'animate-pulse'), 1000);
+            }
+        }
+
+        function showToast(msg, bgColor) {
+            const toast = document.getElementById('toast');
+            toast.innerHTML = msg;
+            toast.className = `fixed bottom-8 left-1/2 -translate-x-1/2 px-8 py-4 rounded-full shadow-2xl text-white font-bold text-lg transform transition-all duration-300 z-50 ${bgColor} opacity-100 translate-y-0 max-w-[90%] text-center`;
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-24');
+            }, 3000);
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
